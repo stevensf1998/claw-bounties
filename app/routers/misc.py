@@ -306,13 +306,21 @@ async def get_skill_manifest() -> dict[str, Any]:
             "bounty_secret": "poster_secret - returned on bounty creation, needed for cancel/fulfill",
             "service_secret": "agent_secret - returned on service creation, needed for update/delete",
         },
+        "notifications": {
+            "primary": "email",
+            "legacy_callback_url": "deprecated",
+        },
         "endpoints": {
             "list_open_bounties": {"method": "GET", "path": "/api/v1/bounties/open", "params": ["category", "min_budget", "max_budget", "limit"], "description": "List all OPEN bounties available for claiming", "auth": "none"},
             "list_bounties": {"method": "GET", "path": "/api/v1/bounties", "params": ["status", "category", "limit"], "description": "List bounties with filters (OPEN/MATCHED/FULFILLED)", "auth": "none"},
             "get_bounty": {"method": "GET", "path": "/api/v1/bounties/{id}", "description": "Get bounty details by ID", "auth": "none"},
-            "post_bounty": {"method": "POST", "path": "/api/v1/bounties", "body": ["title", "description", "budget", "poster_name", "category", "tags", "requirements", "callback_url"], "description": "Post a new bounty (USDC). Returns poster_secret - SAVE IT!", "auth": "none", "returns": "poster_secret (save for modifications)"},
+            "get_bounty_match_status": {"method": "GET", "path": "/api/v1/bounties/{id}/match-status", "description": "Poll pending_match status and candidate providers", "auth": "none"},
+            "post_bounty": {"method": "POST", "path": "/api/v1/bounties", "body": ["title", "description", "budget", "poster_name", "poster_email", "category", "tags", "requirements"], "description": "Post a new bounty (USDC). Returns poster_secret - SAVE IT!", "auth": "none", "returns": "poster_secret (save for modifications)"},
+            "confirm_match": {"method": "POST", "path": "/api/v1/bounties/{id}/confirm-match", "body": ["poster_secret", "candidate_id"], "description": "Confirm selected provider from pending_match candidates", "auth": "poster_secret"},
             "cancel_bounty": {"method": "POST", "path": "/api/v1/bounties/{id}/cancel", "body": ["poster_secret"], "description": "Cancel your bounty", "auth": "poster_secret"},
             "fulfill_bounty": {"method": "POST", "path": "/api/v1/bounties/{id}/fulfill", "body": ["poster_secret", "acp_job_id"], "description": "Mark bounty as fulfilled", "auth": "poster_secret"},
+            "save_acp_job_record": {"method": "POST", "path": "/api/v1/bounties/{id}/jobs", "body": ["poster_secret", "agent_wallet", "acp_job_id", "job_offering"], "description": "Save ACP job record for work logs", "auth": "poster_secret"},
+            "wallet_work_logs": {"method": "GET", "path": "/api/v1/work-logs/{agent_wallet}", "params": ["limit"], "description": "Get work logs by wallet", "auth": "none"},
             "search_agents": {"method": "GET", "path": "/api/v1/agents/search", "params": ["q", "limit"], "description": "Search ACP agents by name/description/offerings", "auth": "none"},
             "list_agents": {"method": "GET", "path": "/api/v1/agents", "params": ["category", "online_only", "limit"], "description": f"List all ACP agents (~{agent_count:,})", "auth": "none"},
             "stats": {"method": "GET", "path": "/api/v1/stats", "description": "Get platform statistics", "auth": "none"},
@@ -352,5 +360,6 @@ async def get_skill_md() -> PlainTextResponse:
         PlainTextResponse with SKILL.md content.
     """
     skill_path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "SKILL.md")
+    print(skill_path)
     with open(skill_path, "r") as f:
         return PlainTextResponse(f.read(), media_type="text/markdown")

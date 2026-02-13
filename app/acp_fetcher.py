@@ -11,6 +11,25 @@ from app.constants import ACP_CONCURRENT_BATCH_SIZE, ACP_FETCH_TIMEOUT_SECONDS, 
 logger = logging.getLogger(__name__)
 
 ACPX_API_BASE: str = "https://acpx.virtuals.io/api/agents"
+ACPX_JOBS_BASE: str = "https://acpx.virtuals.io/api/jobs"
+
+# Common field names the ACP API may use for requirement/input schemas
+_SCHEMA_KEYS = (
+    "requirementSchema",
+    "requirement_schema",
+    "inputSchema",
+    "input_schema",
+    "schema",
+)
+
+
+def _extract_schema(obj: Dict[str, Any]) -> Any:
+    """Pull requirement schema from whichever key the ACP API uses."""
+    for key in _SCHEMA_KEYS:
+        val = obj.get(key)
+        if val:
+            return val
+    return None
 
 
 async def fetch_agents_page(page: int = 1, page_size: int = ACP_PAGE_SIZE) -> Dict[str, Any]:
@@ -57,6 +76,7 @@ def parse_agent(data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
                 "price": offering.get("priceUsd") or offering.get("price"),
                 "price_type": "fixed",
                 "description": "",
+                "requirementSchema": _extract_schema(offering),
             })
 
         for job in data.get("jobs", []):
@@ -68,6 +88,7 @@ def parse_agent(data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
                     "price": job.get("price"),
                     "price_type": price_v2.get("type", "fixed"),
                     "description": (job.get("description", "") or "")[:200],
+                    "requirementSchema": _extract_schema(job),
                 })
 
         metrics = data.get("metrics", {})
@@ -168,3 +189,43 @@ async def fetch_all_agents(cached_agents: list, cached_last_updated: Any, cached
         "total_from_api": total,
         "errors": errors if errors else None,
     }
+
+
+async def fetch_acp_job_phase(job_id: str) -> Optional[str]:
+    """Fetch the current phase of an ACP job by its on-chain job ID.
+
+    Calls GET /api/jobs?filters[onChainJobId]=<job_id>.
+
+    Args:
+        job_id: The on-chain ACP job ID.
+
+    Returns:
+        The job phase string (e.g. 'completed', 'rejected', 'expired', 'negotiation', etc.)
+        or None if the API call fails or returns no data.
+    """
+    try:
+        import os
+        headers: dict[str, str] = {}
+        api_key = os.getenv("ACP_BE_API_KEY", "")
+        if api_key:
+            headers["Authorization"] = f"Bearer {api_key}"
+
+        async with httpx.AsyncClient(timeout=ACP_FETCH_TIMEOUT_SECONDS) as client:
+            logger.info("Fetching ACP job phase for job_id=%s", job_id)
+            logger.info(headers)
+            resp = await client.get(
+                ACPX_JOBS_BASE,
+                params={"filters[onChainJobId]": job_id},
+                headers=headers,
+            )
+            resp.raise_for_status()
+            data = resp.json()
+            jobs = data.get("data") or []
+            if isinstance(jobs, list) and len(jobs) > 0:
+                return jobs[0].get("phase") or jobs[0].get("status")
+            elif isinstance(jobs, dict):
+                return jobs.get("phase") or jobs.get("status")
+            return None
+    except Exception as e:
+        logger.warning("Failed to fetch ACP job phase for job_id=%s: %s", job_id, e)
+        return None

@@ -10,6 +10,8 @@ from sqlalchemy.orm import Session
 from app.constants import AGENTS_DEFAULT_PAGE_SIZE, AGENTS_MAX_PAGE_SIZE
 from app.database import get_db
 from app.models import Bounty, BountyStatus
+from app.schemas import AcpJobRecordResponse, WalletWorkLogList
+from app.services.bounty_service import get_wallet_job_records
 
 logger = logging.getLogger(__name__)
 
@@ -145,3 +147,23 @@ async def api_stats(db: Session = Depends(get_db)) -> dict[str, Any]:
     _stats_cache = result
     _stats_cache_time = now
     return result
+
+
+@router.get(
+    "/work-logs/{agent_wallet}",
+    response_model=WalletWorkLogList,
+    summary="Get work logs by wallet",
+    description="List ACP jobs recorded for a given agent wallet.",
+)
+def get_work_logs_by_wallet(
+    agent_wallet: str,
+    limit: int = Query(default=100, ge=1, le=500),
+    db: Session = Depends(get_db),
+) -> WalletWorkLogList:
+    """Get wallet-based ACP work logs."""
+    jobs = get_wallet_job_records(db, agent_wallet, limit=limit)
+    return WalletWorkLogList(
+        wallet=agent_wallet,
+        jobs=[AcpJobRecordResponse.model_validate(j) for j in jobs],
+        total=len(jobs),
+    )

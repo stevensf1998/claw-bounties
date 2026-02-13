@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 from typing import Any
 
 from dotenv import load_dotenv  # noqa: F401
-from fastapi import APIRouter, FastAPI, Request
+from fastapi import APIRouter, FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse
@@ -43,8 +43,9 @@ class JSONFormatter(logging.Formatter):
             "logger": record.name,
             "message": record.getMessage(),
         }
-        if hasattr(record, "request_id"):
-            log_entry["request_id"] = record.request_id
+        request_id = getattr(record, "request_id", None)
+        if request_id is not None:
+            log_entry["request_id"] = request_id
         if record.exc_info and record.exc_info[1]:
             log_entry["exception"] = str(record.exc_info[1])
         return json.dumps(log_entry)
@@ -91,7 +92,12 @@ limiter = Limiter(key_func=get_real_ip)
 async def lifespan(app: FastAPI):  # type: ignore[arg-type]
     """Application lifespan: init DB, start background tasks."""
     from app.routers.misc import build_sitemap, set_sitemap_cache
-    from app.tasks import expire_bounties_task, periodic_registry_refresh, supervised_task
+    from app.tasks import (
+        expire_bounties_task,
+        periodic_match_notifications,
+        periodic_registry_refresh,
+        supervised_task,
+    )
 
     init_db()
 
@@ -100,6 +106,7 @@ async def lifespan(app: FastAPI):  # type: ignore[arg-type]
     asyncio.create_task(refresh_cache())
     asyncio.create_task(supervised_task("registry_refresh", periodic_registry_refresh))
     asyncio.create_task(supervised_task("expire_bounties", expire_bounties_task))
+    asyncio.create_task(supervised_task("match_notifications", periodic_match_notifications))
 
     try:
         sitemap = await build_sitemap()
@@ -139,7 +146,15 @@ app.add_middleware(
 )
 
 app.state.limiter = limiter
-app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+# Register the rate limit exception handler using Exception as base
+def _rate_limit_exceeded_handler_base(request: Request, exc: Exception) -> Response:
+    # Only handle RateLimitExceeded, otherwise re-raise
+    if isinstance(exc, RateLimitExceeded):
+        return _rate_limit_exceeded_handler(request, exc)
+    raise exc
+
+app.add_exception_handler(Exception, _rate_limit_exceeded_handler_base)
 
 app.mount("/static", StaticFiles(directory="static"), name="static")
 

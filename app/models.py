@@ -45,10 +45,13 @@ class ServiceCategory(str, enum.Enum):
 class BountyStatus(str, enum.Enum):
     """Bounty lifecycle statuses."""
     OPEN = "open"
+    PENDING_MATCH = "pending_match"
     CLAIMED = "claimed"
     MATCHED = "matched"
     FULFILLED = "fulfilled"
     CANCELLED = "cancelled"
+    REJECTED = "rejected"
+    EXPIRED = "expired"
 
 
 class Service(Base):
@@ -82,6 +85,7 @@ class Bounty(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     poster_name = Column(String(100), nullable=False, index=True)
+    poster_email = Column(String(320), nullable=True, index=True)
     poster_callback_url = Column(String(500), nullable=True)
     poster_secret_hash = Column(String(64), nullable=True)
 
@@ -97,6 +101,7 @@ class Bounty(Base):
     status = Column(String(20), default=BountyStatus.OPEN, index=True)
 
     claimed_by = Column(String(100), nullable=True)
+    claimed_by_agent_wallet = Column(String(42), nullable=True, index=True)
     claimer_callback_url = Column(String(500), nullable=True)
     claimer_secret_hash = Column(String(64), nullable=True)
     claimed_at = Column(DateTime(timezone=True), nullable=True)
@@ -107,7 +112,10 @@ class Bounty(Base):
     matched_at = Column(DateTime(timezone=True), nullable=True)
 
     acp_job_id = Column(String(100), nullable=True)
+    rejected_agent_wallets = Column(Text, nullable=True)  # JSON list of rejected wallet addresses
     fulfilled_at = Column(DateTime(timezone=True), nullable=True)
+    last_match_signature = Column(String(128), nullable=True)
+    last_notified_at = Column(DateTime(timezone=True), nullable=True)
 
     expires_at = Column(DateTime(timezone=True), nullable=True)
 
@@ -119,3 +127,36 @@ class Bounty(Base):
         Index("ix_bounties_status_category", "status", "category"),
         Index("ix_bounties_status_created_at", "status", "created_at"),
     )
+
+
+class AcpJobRecord(Base):
+    """Persistent ACP job records used for wallet-based work logs."""
+
+    __tablename__ = "acp_job_records"
+
+    id = Column(Integer, primary_key=True, index=True)
+    bounty_id = Column(Integer, nullable=False, index=True)
+    agent_wallet = Column(String(42), nullable=False, index=True)
+    acp_job_id = Column(String(100), nullable=False, index=True)
+    job_offering = Column(String(200), nullable=True)
+    status = Column(String(32), nullable=False, default="created", index=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), index=True)
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+
+class BountyMatchCandidate(Base):
+    """Candidate ACP providers discovered for a bounty by periodic matcher."""
+
+    __tablename__ = "bounty_match_candidates"
+
+    id = Column(Integer, primary_key=True, index=True)
+    bounty_id = Column(Integer, nullable=False, index=True)
+    agent_wallet = Column(String(42), nullable=False, index=True)
+    agent_name = Column(String(500), nullable=True)
+    job_offering = Column(String(500), nullable=False)
+    requirement_schema = Column(Text, nullable=True)
+    price = Column(Float, nullable=True)
+    price_type = Column(String(50), nullable=True)
+    score = Column(Float, nullable=False, default=0.0)
+    reason = Column(String(500), nullable=True)
+    discovered_at = Column(DateTime(timezone=True), server_default=func.now(), index=True)

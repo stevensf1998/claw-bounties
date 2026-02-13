@@ -66,3 +66,10 @@ def validate_callback_url(url: str) -> bool:
             return False
 
     return True
+
+
+def validate_email(email: str) -> bool:
+    """Validate email format with a strict-enough pattern for API input checks."""
+    if not email:
+        return False
+    return bool(re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email))

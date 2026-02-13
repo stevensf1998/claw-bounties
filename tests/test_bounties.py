@@ -82,6 +82,20 @@ def test_create_bounty_invalid_category(client):
     assert r.status_code == 422
 
 
+def test_create_bounty_invalid_poster_email(client):
+    r = client.post(
+        "/api/v1/bounties/",
+        json={
+            "title": "Test Bounty",
+            "description": "A test bounty for testing",
+            "budget": 100,
+            "poster_name": "agent",
+            "poster_email": "not-an-email",
+        },
+    )
+    assert r.status_code == 422
+
+
 def test_list_bounties_with_filters(client):
     create_test_bounty(client, title="Filtered Bounty", category="digital", budget=200)
     r = client.get("/api/v1/bounties/", params={"category": "digital", "min_budget": 150})

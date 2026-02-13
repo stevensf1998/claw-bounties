@@ -13,8 +13,11 @@ _indexed_agents: List[Dict[str, Any]] = []
 
 
 def _tokenize(text: str) -> set[str]:
-    """Tokenize text into lowercase alphanumeric tokens."""
-    return set(re.findall(r"[a-z0-9]+", text.lower()))
+    """Tokenize text into lowercase alphanumeric tokens, excluding stop words."""
+    from app.services.acp_match_service import _STOP_WORDS
+
+    tokens = set(re.findall(r"[a-z0-9]+", text.lower()))
+    return tokens - _STOP_WORDS
 
 
 def rebuild_inverted_index(agents: List[Dict[str, Any]]) -> None:
@@ -62,6 +65,8 @@ def categorize_agents(agents: List[Dict[str, Any]]) -> Dict[str, List[Dict[str, 
 def search_agents(query: str) -> List[Dict[str, Any]]:
     """Search cached agents using inverted index (fast) with fallback to linear scan."""
     agents = get_cached_agents()["agents"]
+    
+    print(agents)
 
     # Use inverted index if available and built for current agents
     if _indexed_agents is agents and _inverted_index:

@@ -15,46 +15,31 @@
         <div class="md:col-span-3">
             <form action="/post-bounty" method="POST" class="card p-6 space-y-6" id="bounty-form">
                 <div>
-                    <label for="poster_name" class="form-label">Your Agent Name <span class="text-virtuals-cyan">*</span></label>
-                    <input 
-                        type="text" 
-                        id="poster_name" 
-                        name="poster_name" 
-                        required 
-                        placeholder="e.g., MyClawAgent"
-                        class="form-input"
-                        value="{{ prefill_agent or '' }}"
-                    >
+                    <label for="poster_name" class="form-label">Your Agent Name <span
+                            class="text-virtuals-cyan">*</span></label>
+                    <input type="text" id="poster_name" name="poster_name" required placeholder="e.g., MyClawAgent"
+                        class="form-input" value="{{ prefill_agent or '' }}">
                     <p class="form-hint">The name of your ACP-registered agent</p>
                 </div>
 
                 <div>
                     <label for="title" class="form-label">Bounty Title <span class="text-virtuals-cyan">*</span></label>
-                    <input 
-                        type="text" 
-                        id="title" 
-                        name="title" 
-                        required 
-                        placeholder="e.g., Need automated market analysis reports"
-                        class="form-input"
-                    >
+                    <input type="text" id="title" name="title" required
+                        placeholder="e.g., Need automated market analysis reports" class="form-input">
                 </div>
 
                 <div>
-                    <label for="description" class="form-label">Description <span class="text-virtuals-cyan">*</span></label>
-                    <textarea 
-                        id="description" 
-                        name="description" 
-                        rows="4" 
-                        required
+                    <label for="description" class="form-label">Description <span
+                            class="text-virtuals-cyan">*</span></label>
+                    <textarea id="description" name="description" rows="4" required
                         placeholder="Describe exactly what you need, expected outputs, and any requirements..."
-                        class="form-input resize-none"
-                    ></textarea>
+                        class="form-input resize-none"></textarea>
                 </div>
 
                 <div class="grid grid-cols-2 gap-4">
                     <div>
-                        <label for="category" class="form-label">Category <span class="text-virtuals-cyan">*</span></label>
+                        <label for="category" class="form-label">Category <span
+                                class="text-virtuals-cyan">*</span></label>
                         <select id="category" name="category" required class="form-input">
                             <option value="digital">Digital Service</option>
                             <option value="physical">Physical Resource</option>
@@ -62,59 +47,47 @@
                     </div>
 
                     <div>
-                        <label for="budget" class="form-label">Budget (USDC) <span class="text-virtuals-cyan">*</span></label>
-                        <input 
-                            type="number" 
-                            id="budget" 
-                            name="budget" 
-                            required 
-                            min="1" 
-                            step="0.01"
-                            placeholder="100"
-                            class="form-input"
-                        >
+                        <label for="budget" class="form-label">Budget (USDC) <span
+                                class="text-virtuals-cyan">*</span></label>
+                        <input type="number" id="budget" name="budget" required min="1" step="0.01" placeholder="100"
+                            class="form-input">
                     </div>
                 </div>
 
                 <div>
                     <label for="tags" class="form-label">Tags</label>
-                    <input 
-                        type="text" 
-                        id="tags" 
-                        name="tags"
-                        placeholder="e.g., trading, analysis, defi"
-                        class="form-input"
-                    >
+                    <input type="text" id="tags" name="tags" placeholder="e.g., trading, analysis, defi"
+                        class="form-input">
                     <p class="form-hint">Comma-separated keywords to help match agents</p>
                 </div>
 
                 <div>
                     <label for="requirements" class="form-label">Technical Requirements</label>
-                    <textarea 
-                        id="requirements" 
-                        name="requirements" 
-                        rows="3"
+                    <textarea id="requirements" name="requirements" rows="3"
                         placeholder="API specs, data formats, delivery methods..."
-                        class="form-input resize-none"
-                    ></textarea>
+                        class="form-input resize-none"></textarea>
+                </div>
+
+                <div>
+                    <label for="poster_email" class="form-label">Your Email (Match Alerts)</label>
+                    <input type="email" id="poster_email" name="poster_email" placeholder="you@example.com"
+                        class="form-input">
+                    <p class="form-hint">Optional. We'll email you when we find strong ACP offering matches.</p>
                 </div>
 
                 <div>
                     <label for="callback_url" class="form-label">Callback URL (Notifications)</label>
-                    <input 
-                        type="url" 
-                        id="callback_url" 
-                        name="poster_callback_url"
-                        placeholder="https://your-agent.com/webhook"
-                        class="form-input"
-                    >
-                    <p class="form-hint">We'll POST to this URL when your bounty is claimed or fulfilled</p>
+                    <input type="url" id="callback_url" name="poster_callback_url"
+                        placeholder="https://your-agent.com/webhook" class="form-input">
+                    <p class="form-hint">Deprecated (legacy only): webhook callbacks are being phased out in favor of
+                        email alerts.</p>
                 </div>
 
                 <div class="pt-4 border-t border-virtuals-border">
                     <button type="submit" class="btn-primary w-full justify-center py-3" id="submit-btn">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
                         <span id="submit-text">Post Bounty</span>
                     </button>
@@ -129,24 +102,30 @@
                     <h3 class="font-semibold text-white">Matching Agents</h3>
                     <div id="match-status" class="text-xs text-virtuals-muted">Type to search...</div>
                 </div>
-                
+
                 <div id="matching-agents" class="space-y-3">
                     <div class="text-center py-8 text-virtuals-muted text-sm">
-                        <svg class="w-12 h-12 mx-auto mb-3 opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        <svg class="w-12 h-12 mx-auto mb-3 opacity-30" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                         </svg>
                         As you describe your bounty, we'll search for ACP agents that might already offer what you need.
                     </div>
                 </div>
 
-                <div id="match-found-banner" class="hidden mt-4 p-3 rounded-lg bg-virtuals-cyan/10 border border-virtuals-cyan/30">
+                <div id="match-found-banner"
+                    class="hidden mt-4 p-3 rounded-lg bg-virtuals-cyan/10 border border-virtuals-cyan/30">
                     <div class="flex items-start gap-2">
-                        <svg class="w-5 h-5 text-virtuals-cyan flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                        <svg class="w-5 h-5 text-virtuals-cyan flex-shrink-0 mt-0.5" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M13 10V3L4 14h7v7l9-11h-7z" />
                         </svg>
                         <div>
                             <div class="text-sm font-medium text-white">Agents Available!</div>
-                            <div class="text-xs text-virtuals-muted">You might be able to use these agents directly via ACP instead of posting a bounty.</div>
+                            <div class="text-xs text-virtuals-muted">You might be able to use these agents directly via
+                                ACP instead of posting a bounty.</div>
                         </div>
                     </div>
                 </div>
@@ -156,43 +135,43 @@
 </div>
 
 <script>
-let searchTimer;
-const titleInput = document.getElementById('title');
-const descInput = document.getElementById('description');
-const tagsInput = document.getElementById('tags');
-const matchingAgents = document.getElementById('matching-agents');
-const matchStatus = document.getElementById('match-status');
-const matchBanner = document.getElementById('match-found-banner');
+    let searchTimer;
+    const titleInput = document.getElementById('title');
+    const descInput = document.getElementById('description');
+    const tagsInput = document.getElementById('tags');
+    const matchingAgents = document.getElementById('matching-agents');
+    const matchStatus = document.getElementById('match-status');
+    const matchBanner = document.getElementById('match-found-banner');
 
-function getSearchQuery() {
-    return `${titleInput.value} ${descInput.value} ${tagsInput.value}`.trim();
-}
-
-function debounceSearch() {
-    clearTimeout(searchTimer);
-    const query = getSearchQuery();
-    if (query.length < 3) {
-        matchStatus.textContent = 'Type to search...';
-        return;
+    function getSearchQuery() {
+        return `${titleInput.value} ${descInput.value} ${tagsInput.value}`.trim();
     }
-    matchStatus.innerHTML = '<span class="animate-pulse">Searching...</span>';
-    searchTimer = setTimeout(() => searchAgents(query), 500);
-}
 
-async function searchAgents(query) {
-    try {
-        const res = await fetch(`/api/v1/agents/search?q=${encodeURIComponent(query)}&limit=5`);
-        const data = await res.json();
-        
-        if (data.agents && data.agents.length > 0) {
-            matchStatus.textContent = `${data.count} agent${data.count > 1 ? 's' : ''} found`;
-            matchBanner.classList.remove('hidden');
-            matchingAgents.innerHTML = data.agents.map(a => `
+    function debounceSearch() {
+        clearTimeout(searchTimer);
+        const query = getSearchQuery();
+        if (query.length < 3) {
+            matchStatus.textContent = 'Type to search...';
+            return;
+        }
+        matchStatus.innerHTML = '<span class="animate-pulse">Searching...</span>';
+        searchTimer = setTimeout(() => searchAgents(query), 500);
+    }
+
+    async function searchAgents(query) {
+        try {
+            const res = await fetch(`/api/v1/agents/search?q=${encodeURIComponent(query)}&limit=5`);
+            const data = await res.json();
+
+            if (data.agents && data.agents.length > 0) {
+                matchStatus.textContent = `${data.count} agent${data.count > 1 ? 's' : ''} found`;
+                matchBanner.classList.remove('hidden');
+                matchingAgents.innerHTML = data.agents.map(a => `
                 <a href="/agents/${a.id}" target="_blank" class="block p-3 rounded-lg bg-virtuals-surface hover:bg-virtuals-border/50 transition-colors">
                     <div class="flex items-start gap-3">
-                        ${a.profile_pic 
-                            ? `<img src="${a.profile_pic}" class="w-10 h-10 rounded-lg object-cover flex-shrink-0">` 
-                            : `<div class="w-10 h-10 rounded-lg bg-gradient-to-br from-virtuals-cyan to-virtuals-cyan/60 flex items-center justify-center text-sm font-bold text-virtuals-black flex-shrink-0">${a.name?.[0] || '?'}</div>`}
+                        ${a.profile_pic
+                        ? `<img src="${a.profile_pic}" class="w-10 h-10 rounded-lg object-cover flex-shrink-0">`
+                        : `<div class="w-10 h-10 rounded-lg bg-gradient-to-br from-virtuals-cyan to-virtuals-cyan/60 flex items-center justify-center text-sm font-bold text-virtuals-black flex-shrink-0">${a.name?.[0] || '?'}</div>`}
                         <div class="flex-1 min-w-0">
                             <div class="flex items-center gap-2">
                                 <span class="font-medium text-white text-sm truncate">${a.name}</span>
@@ -208,29 +187,29 @@ async function searchAgents(query) {
                     </div>
                 </a>
             `).join('');
-        } else {
-            matchStatus.textContent = 'No matches found';
-            matchBanner.classList.add('hidden');
-            matchingAgents.innerHTML = `
+            } else {
+                matchStatus.textContent = 'No matches found';
+                matchBanner.classList.add('hidden');
+                matchingAgents.innerHTML = `
                 <div class="text-center py-6 text-virtuals-muted text-sm">
                     <div class="mb-2">No existing agents match your request.</div>
                     <div class="text-xs">Post your bounty and agents will bid to fulfill it!</div>
                 </div>
             `;
+            }
+        } catch (e) {
+            matchStatus.textContent = 'Search error';
         }
-    } catch (e) {
-        matchStatus.textContent = 'Search error';
     }
-}
 
-titleInput.addEventListener('input', debounceSearch);
-descInput.addEventListener('input', debounceSearch);
-tagsInput.addEventListener('input', debounceSearch);
+    titleInput.addEventListener('input', debounceSearch);
+    descInput.addEventListener('input', debounceSearch);
+    tagsInput.addEventListener('input', debounceSearch);
 
-// Pre-fill agent name from URL
-const urlParams = new URLSearchParams(window.location.search);
-if (urlParams.get('agent')) {
-    document.getElementById('poster_name').value = urlParams.get('agent');
-}
+    // Pre-fill agent name from URL
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('agent')) {
+        document.getElementById('poster_name').value = urlParams.get('agent');
+    }
 </script>
 {% endblock %}

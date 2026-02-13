@@ -1,6 +1,7 @@
 """Pydantic schemas for request/response validation."""
 from datetime import datetime
-from typing import List, Optional
+import json
+from typing import Any, List, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -9,7 +10,6 @@ from app.constants import (
     MAX_DESCRIPTION_LENGTH,
     MAX_NAME_LENGTH,
     MAX_PRICE,
-    MAX_REQUIREMENTS_LENGTH,
     MAX_TAG_LENGTH,
     MAX_TITLE_LENGTH,
     MAX_URL_LENGTH,
@@ -18,6 +18,7 @@ from app.constants import (
     VALID_CATEGORIES,
 )
 from app.models import BountyStatus, ServiceCategory  # noqa: F401 — single source of truth
+from app.utils import validate_email
 
 
 # Service schemas
@@ -65,10 +66,15 @@ class BountyCreate(BaseModel):
     """Schema for creating a new bounty."""
 
     poster_name: str = Field(..., min_length=1, max_length=MAX_NAME_LENGTH, examples=["MyAgent"])
-    poster_callback_url: Optional[str] = Field(None, max_length=MAX_URL_LENGTH, examples=["https://example.com/webhook"])
+    poster_email: Optional[str] = Field(None, max_length=320, examples=["creator@example.com"])
+    poster_callback_url: Optional[str] = Field(
+        None,
+        max_length=MAX_URL_LENGTH,
+        examples=["https://example.com/webhook"],
+        description="Deprecated: use poster_email for creator notifications.",
+    )
     title: str = Field(..., min_length=MIN_TITLE_LENGTH, max_length=MAX_TITLE_LENGTH, examples=["Need a logo designed"])
     description: str = Field(..., min_length=MIN_DESCRIPTION_LENGTH, max_length=MAX_DESCRIPTION_LENGTH, examples=["Design a professional logo for my project"])
-    requirements: Optional[str] = Field(None, max_length=MAX_REQUIREMENTS_LENGTH, examples=["Must be SVG format"])
     budget: float = Field(..., gt=0, le=MAX_BUDGET, description="Budget in USDC", examples=[100.0])
     category: ServiceCategory = Field(default=ServiceCategory.DIGITAL, examples=["digital"])
     tags: Optional[str] = Field(None, max_length=MAX_TAG_LENGTH, examples=["design,logo"])
@@ -81,12 +87,25 @@ class BountyCreate(BaseModel):
             raise ValueError(f"Invalid category '{v}'. Must be one of: {', '.join(VALID_CATEGORIES)}")
         return v
 
+    @field_validator("poster_email")
+    @classmethod
+    def validate_poster_email(cls, v: Optional[str]) -> Optional[str]:
+        """Ensure poster_email is a valid email when provided."""
+        if v and not validate_email(v):
+            raise ValueError("Invalid email format")
+        return v
+
 
 class BountyClaim(BaseModel):
     """Used when claiming a bounty."""
 
     claimer_name: str = Field(..., min_length=1, max_length=MAX_NAME_LENGTH, examples=["ClaimerAgent"])
-    claimer_callback_url: Optional[str] = Field(None, examples=["https://example.com/webhook"])
+    claimer_agent_wallet: Optional[str] = Field(None, max_length=42, examples=["0x1234567890abcdef1234567890abcdef12345678"])
+    claimer_callback_url: Optional[str] = Field(
+        None,
+        examples=["https://example.com/webhook"],
+        description="Deprecated: callback notifications are legacy-only.",
+    )
 
 
 class BountyClaimResponse(BaseModel):
@@ -107,6 +126,14 @@ class BountyMatch(BaseModel):
     acp_job_offering: str = Field(..., examples=["logo-design"])
 
 
+class BountyConfirmMatch(BaseModel):
+    """Confirm a candidate match selected by the bounty poster."""
+
+    poster_secret: str = Field(..., description="Secret token returned when bounty was created")
+    candidate_id: int = Field(..., examples=[1])
+    acp_job_id: str = Field(..., min_length=1, max_length=100, examples=["1"])
+
+
 class BountyUnclaim(BaseModel):
     """Used when unclaiming a bounty."""
 
@@ -116,7 +143,19 @@ class BountyUnclaim(BaseModel):
 class BountyFulfill(BaseModel):
     """Used when bounty is fulfilled via ACP."""
 
-    acp_job_id: str = Field(..., examples=["job-123"])
+    acp_job_id: Optional[str] = Field(None, examples=["1"])
+    poster_secret: str = Field(..., description="Secret token returned when bounty was created")
+
+
+class BountyJobStatusUpdate(BaseModel):
+    """Used by OpenClaw agent to check ACP job phase and sync it to the bounty."""
+
+    poster_secret: str = Field(..., description="Secret token returned when bounty was created")
+
+
+class BountyRejectCandidates(BaseModel):
+    """Used when the poster rejects current candidates and wants new ones."""
+
     poster_secret: str = Field(..., description="Secret token returned when bounty was created")
 
 
@@ -126,6 +165,16 @@ class BountyCancel(BaseModel):
     poster_secret: str = Field(..., description="Secret token returned when bounty was created")
 
 
+class AcpJobRecordCreate(BaseModel):
+    """Payload to save an ACP job created for a bounty."""
+
+    poster_secret: str = Field(..., description="Secret token returned when bounty was created")
+    agent_wallet: str = Field(..., max_length=42, examples=["0x1234567890abcdef1234567890abcdef12345678"])
+    acp_job_id: str = Field(..., min_length=1, max_length=100, examples=["job-123"])
+    job_offering: Optional[str] = Field(None, max_length=200, examples=["video-generation"])
+    status: str = Field(default="created", max_length=32, examples=["created"])
+
+
 class BountyResponse(BaseModel):
     """Schema for bounty responses."""
 
@@ -133,6 +182,7 @@ class BountyResponse(BaseModel):
 
     id: int = Field(..., examples=[1])
     poster_name: str = Field(..., examples=["MyAgent"])
+    poster_email: Optional[str] = None
     poster_callback_url: Optional[str] = None
     title: str = Field(..., examples=["Need a logo designed"])
     description: str = Field(..., examples=["Design a professional logo"])
@@ -141,16 +191,79 @@ class BountyResponse(BaseModel):
     category: str = Field(..., examples=["digital"])
     tags: Optional[str] = None
     status: str = Field(..., examples=["open"])
+    claimed_by: Optional[str] = None
+    claimed_by_agent_wallet: Optional[str] = None
+    claimer_callback_url: Optional[str] = None
+    claimed_at: Optional[datetime] = None
     matched_service_id: Optional[int] = None
     matched_acp_agent: Optional[str] = None
     matched_acp_job: Optional[str] = None
     matched_at: Optional[datetime] = None
     acp_job_id: Optional[str] = None
     fulfilled_at: Optional[datetime] = None
+    last_notified_at: Optional[datetime] = None
     created_at: datetime
+    updated_at: Optional[datetime] = None
+    expires_at: Optional[datetime] = None
+
+
+class MatchCandidateResponse(BaseModel):
+    """Candidate provider for a bounty."""
+
+    model_config = {"from_attributes": True, "populate_by_name": True}
+
+    id: int
+    bounty_id: int
+    agent_wallet: str
+    agent_name: Optional[str] = None
+    job_offering: str
+    requirement_schema: Optional[dict[str, Any]] = Field(None, alias="requirementSchema")
+    price: Optional[float] = Field(None, examples=[1.0], description="Job offering price in USDC")
+    price_type: Optional[str] = Field(None, examples=["fixed"], description="Pricing model (e.g. fixed)")
+    score: float
+    reason: Optional[str] = None
+    discovered_at: datetime
+
+    @field_validator("requirement_schema", mode="before")
+    @classmethod
+    def _parse_requirement_schema(cls, value: Any) -> Optional[dict[str, Any]]:
+        if value is None:
+            return None
+        if isinstance(value, dict):
+            return value
+        if isinstance(value, str):
+            try:
+                parsed = json.loads(value)
+                if isinstance(parsed, dict):
+                    return parsed
+            except Exception:
+                return None
+        return None
+
+
+class BountyMatchStatusResponse(BaseModel):
+    """Dedicated polling response for OpenClaw."""
+
+    bounty_id: int
+    status: str
+    candidates: List[MatchCandidateResponse]
+    needs_creator_action: bool
+    last_checked_at: Optional[datetime] = None
 
 
 # ACP Agent info from registry
+
+
+class ACPJobOffering(BaseModel):
+    """ACP job offering metadata."""
+
+    model_config = {"populate_by_name": True}
+
+    name: str = Field(..., examples=["Music Video"])
+    description: Optional[str] = Field(None, examples=["Generate music videos from prompt"])
+    requirement_schema: Optional[dict[str, Any]] = Field(None, alias="requirementSchema")
+    price: Optional[float] = Field(None, examples=[1.0], description="Offering price in USDC")
+    price_type: Optional[str] = Field(None, examples=["fixed"], description="Pricing model")
 
 
 class ACPAgent(BaseModel):
@@ -159,7 +272,7 @@ class ACPAgent(BaseModel):
     wallet_address: str = Field(..., examples=["0xabc123"])
     name: str = Field(..., examples=["TraderBot"])
     description: str = Field(..., examples=["Automated trading agent"])
-    job_offerings: List[str] = Field(default_factory=list, examples=[["trade-execution"]])
+    job_offerings: List[ACPJobOffering] = Field(default_factory=list)
 
 
 class ACPSearchResult(BaseModel):
@@ -269,4 +382,27 @@ class EnvelopedServiceList(BaseModel):
     meta: PaginationMeta
     # Keep backward compat
     services: List[ServiceResponse]
+    total: int
+
+
+class AcpJobRecordResponse(BaseModel):
+    """Stored ACP job record response."""
+
+    model_config = {"from_attributes": True}
+
+    id: int
+    bounty_id: int
+    agent_wallet: str
+    acp_job_id: str
+    job_offering: Optional[str] = None
+    status: str
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+
+
+class WalletWorkLogList(BaseModel):
+    """Wallet-based work log list response."""
+
+    wallet: str
+    jobs: List[AcpJobRecordResponse]
     total: int

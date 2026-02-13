@@ -1,10 +1,15 @@
 import os
+
+from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, DeclarativeBase
 
-# Default to PostgreSQL, fallback to SQLite
-DEFAULT_DB_URL = "postgresql://user:password@localhost:5432/bounties"
-DATABASE_URL = os.getenv("DATABASE_URL", DEFAULT_DB_URL)
+load_dotenv()
+
+_raw_database_url = os.getenv("DATABASE_URL", None)
+if _raw_database_url is None:
+    raise ValueError("DATABASE_URL is not set")
+DATABASE_URL: str = _raw_database_url
 
 # Handle SQLite vs PostgreSQL
 if DATABASE_URL.startswith("sqlite"):
@@ -31,8 +36,11 @@ def get_db():
 
 
 def init_db() -> None:
-    from app.models import Bounty, Service  # noqa
-    # In production (PostgreSQL), rely on Alembic migrations only.
-    # Use create_all() as fallback for SQLite/dev environments.
+    """Create all tables for SQLite dev only.
+
+    Production-like databases (PostgreSQL) should be migrated via Alembic to
+    avoid schema drift and duplicate-table conflicts.
+    """
+    from app.models import AcpJobRecord, Bounty, BountyMatchCandidate, Service  # noqa
     if DATABASE_URL.startswith("sqlite"):
         Base.metadata.create_all(bind=engine)

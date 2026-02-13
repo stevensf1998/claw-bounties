@@ -26,13 +26,16 @@ WEBHOOK_RETRY_BASE_DELAY: float = 2.0  # seconds, doubles each retry
 # ---- Background Tasks ----
 BOUNTY_EXPIRY_CHECK_INTERVAL: int = 3600  # seconds
 REGISTRY_REFRESH_INTERVAL: int = 300  # seconds
+ACP_MATCH_CHECK_INTERVAL: int = 10  # seconds
 TASK_RESTART_DELAY: int = 30  # seconds
-BOUNTY_EXPIRY_DAYS: int = 30
+BOUNTY_EXPIRY_DAYS: int = 14
 
 # ---- ACP ----
 ACP_PAGE_SIZE: int = 100
 ACP_CONCURRENT_BATCH_SIZE: int = 10
 ACP_CACHE_STALE_MINUTES: int = 30
+ACP_MATCH_MIN_SCORE: int = 2
+ACP_MATCH_MAX_CANDIDATES: int = 10
 
 # ---- Circuit Breaker ----
 CIRCUIT_BREAKER_FAILURE_THRESHOLD: int = 3

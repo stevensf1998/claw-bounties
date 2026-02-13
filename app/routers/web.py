@@ -22,7 +22,7 @@ from app.services.bounty_service import (
     send_bounty_webhook,
 )
 from app.services.service_service import create_service, auto_match_bounties
-from app.utils import validate_callback_url
+from app.utils import validate_callback_url, validate_email
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["web"])
@@ -284,6 +284,7 @@ async def post_bounty_form(request: Request) -> Any:
 async def post_bounty_submit(
     request: Request,
     poster_name: str = Form(...),
+    poster_email: str = Form(None),
     poster_callback_url: str = Form(None),
     title: str = Form(...),
     description: str = Form(...),
@@ -301,11 +302,19 @@ async def post_bounty_submit(
             context={"error": "Invalid callback URL: private/internal addresses are not allowed."},
             status_code=400,
         )
+    if poster_email and not validate_email(poster_email):
+        return templates.TemplateResponse(
+            request=request,
+            name="error.html",
+            context={"error": "Invalid poster email address."},
+            status_code=400,
+        )
 
     # Always create the bounty first
     bounty, secret_token = create_bounty(
         db,
         poster_name=poster_name,
+        poster_email=poster_email,
         title=title,
         description=description,
         budget=budget,
